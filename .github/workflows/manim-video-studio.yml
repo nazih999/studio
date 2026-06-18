@@ -1,6 +1,17 @@
 name: Manim Video Studio
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/manim-video-studio.yml"
+      - "studio/**"
+      - "scripts/**"
+      - "examples/**"
+      - "requirements.txt"
+      - "README.md"
+      - "run.sh"
   workflow_dispatch:
     inputs:
       topic:
@@ -25,8 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      MODEL_PRESET: ${{ github.event.inputs.model_preset }}
-      TARGET_MINUTES: ${{ github.event.inputs.target_minutes }}
+      TOPIC: ${{ github.event.inputs.topic || 'Did James Webb Really Find Signs of Life? The K2-18 b Debate Explained' }}
+      MODEL_PRESET: ${{ github.event.inputs.model_preset || 'github' }}
+      TARGET_MINUTES: ${{ github.event.inputs.target_minutes || '10.5' }}
+      RESEARCH_FILE: ${{ github.event.inputs.research_file || 'examples/k2_18b_research_notes.md' }}
       LANGUAGE: English
       RENDER_QUALITY: l
       OLLAMA_KEEP_ALIVE: "0"
@@ -66,10 +79,10 @@ jobs:
 
       - name: Run studio
         run: >
-          python3 -m studio.cli run "${{ github.event.inputs.topic }}"
+          python3 -m studio.cli run "${TOPIC}"
           --preset "${MODEL_PRESET}"
           --target-minutes "${TARGET_MINUTES}"
-          --research-file "${{ github.event.inputs.research_file }}"
+          --research-file "${RESEARCH_FILE}"
 
       - name: Upload final video
         uses: actions/upload-artifact@v4
