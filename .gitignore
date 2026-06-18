@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+outputs/
+media/
+log_*.json
+log_*.txt
+final_report.txt
+models/
+tmp/

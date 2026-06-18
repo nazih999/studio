@@ -1,0 +1,88 @@
+name: Manim Video Studio
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Educational video topic"
+        required: true
+        default: "Did James Webb Really Find Signs of Life? The K2-18 b Debate Explained"
+      model_preset:
+        description: "Model preset: github, tiny, or strong"
+        required: true
+        default: "github"
+      target_minutes:
+        description: "Target duration in minutes"
+        required: true
+        default: "10.5"
+      research_file:
+        description: "Research notes file"
+        required: true
+        default: "examples/k2_18b_research_notes.md"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      MODEL_PRESET: ${{ github.event.inputs.model_preset }}
+      TARGET_MINUTES: ${{ github.event.inputs.target_minutes }}
+      LANGUAGE: English
+      RENDER_QUALITY: l
+      OLLAMA_KEEP_ALIVE: "0"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev fonts-dejavu fonts-noto-core
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Start Ollama
+        run: |
+          ollama serve &
+          sleep 10
+
+      - name: Pull local models
+        run: python3 -m studio.cli pull-models --preset "${MODEL_PRESET}"
+
+      - name: Install local TTS
+        run: |
+          bash scripts/install_piper_linux.sh
+          bash scripts/download_piper_voice.sh
+
+      - name: Run studio
+        run: >
+          python3 -m studio.cli run "${{ github.event.inputs.topic }}"
+          --preset "${MODEL_PRESET}"
+          --target-minutes "${TARGET_MINUTES}"
+          --research-file "${{ github.event.inputs.research_file }}"
+
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-video-ready
+          path: outputs/**/final_video.mp4
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload full studio output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: manim-video-studio-output
+          path: outputs/**
+          if-no-files-found: warn
